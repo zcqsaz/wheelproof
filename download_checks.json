@@ -1,0 +1,51 @@
+{
+  "checked_at": "2026-12-12T02:41:31+00:00",
+  "trace_sha256": "e51d1398906095a3b317fb073517fadd76ba94f96759dc2ecd0690e91a205252",
+  "pip": "25.0.1",
+  "files": [
+    {
+      "python": "3.8.18",
+      "platform": "win_amd64",
+      "filename": "scipy-1.10.1-cp38-cp38-win_amd64.whl",
+      "sha256": "049a8bbf0ad95277ffba9b3b7d23e5369cc39e66406d60422c8cfef40ccc8415",
+      "bytes": 42215036
+    },
+    {
+      "python": "3.11.9",
+      "platform": "manylinux_2_17_x86_64",
+      "filename": "scipy-1.10.1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "sha256": "15a35c4242ec5f292c3dd364a7c71a61be87a3d4ddcc693372813c0b73c9af1d",
+      "bytes": 34124096
+    },
+    {
+      "python": "3.9.18",
+      "platform": "win_amd64",
+      "filename": "scipy-1.12.0-cp39-cp39-win_amd64.whl",
+      "sha256": "b360f1b6b2f742781299514e99ff560d1fe9bd1bff2712894b52abe528d1fd1e",
+      "bytes": 46211895
+    },
+    {
+      "python": "3.11.9",
+      "platform": "manylinux_2_17_x86_64",
+      "filename": "scipy-1.12.0-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "sha256": "8b8066bce124ee5531d12a74b617d9ac0ea59245246410e19bca549656d9a40a",
+      "bytes": 38418720
+    }
+  ],
+  "negative_controls": [
+    {
+      "case": "wrong_digest",
+      "target": "CPython 3.8.18 win_amd64",
+      "pin": "scipy==1.10.1",
+      "exit_code": 1,
+      "diagnostic": "DO NOT MATCH THE HASHES"
+    },
+    {
+      "case": "unsupported_python",
+      "target": "CPython 3.8.18 win_amd64",
+      "pin": "scipy==1.12.0",
+      "exit_code": 1,
+      "diagnostic": "No matching distribution found"
+    }
+  ]
+}

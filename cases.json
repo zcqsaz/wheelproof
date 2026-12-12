@@ -1,0 +1,18 @@
+[
+  {
+    "name": "One pin for two runtimes",
+    "project": "scipy", "spec": ">=1.7,<1.13",
+    "targets": [{"python":"3.8.18","platform":"win_amd64"},{"python":"3.11.9","platform":"manylinux_2_17_x86_64"}]
+  },
+  {
+    "name": "No runtime changes allowed",
+    "project": "scipy", "spec": ">=1.12,<1.13",
+    "targets": [{"python":"3.8.18","platform":"win_amd64"},{"python":"3.11.9","platform":"manylinux_2_17_x86_64"}]
+  },
+  {
+    "name": "Test an approved upgrade",
+    "project": "scipy", "spec": ">=1.12,<1.13",
+    "targets": [{"python":"3.8.18","platform":"win_amd64"},{"python":"3.11.9","platform":"manylinux_2_17_x86_64"}],
+    "alternative": [{"python":"3.9.18","platform":"win_amd64"},{"python":"3.11.9","platform":"manylinux_2_17_x86_64"}]
+  }
+]

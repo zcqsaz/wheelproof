@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Find a shared PyPI wheel release for two Python environments and compare file hashes across two PyPI APIs.">
+  <title>Wheelproof · PyPI wheel compatibility</title>
+  <style>
+    :root {
+      --bg: #0c1215;
+      --panel: #121c21;
+      --surface: #0d171b;
+      --ink: #edf5f4;
+      --muted: #a0b4bb;
+      --line: #293b42;
+      --mint: #8ce9c4;
+      --mint-bg: #19362f;
+      --warning: #ffca8f;
+      --warning-bg: #3a2a20;
+      --sky: #9bc6ee;
+      --mono: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
+      --sans: 'Segoe UI', system-ui, sans-serif;
+      font-family: var(--sans);
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    h1, h2, h3, p, figure, pre { margin: 0; }
+    a { color: var(--mint); text-underline-offset: .2em; }
+    button, input, select { font: inherit; }
+    button, select { cursor: pointer; }
+    button:disabled { cursor: progress; }
+    :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+    ::selection { background: var(--mint); color: var(--bg); }
+    .wrap { width: min(1140px, 100% - 64px); margin-inline: auto; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .skip-link { position: absolute; z-index: 3; left: 16px; top: 12px; }
+    .skip-link:not(:focus) { clip-path: inset(50%); }
+    .skip-link:focus { padding: 10px 16px; background: var(--bg); }
+    .icon { display: inline-block; flex: none; width: 16px; height: 16px; }
+    .topbar { border-bottom: 1px solid var(--line); }
+    .topbar .wrap { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); font-size: 20px; font-weight: 730; letter-spacing: -.045em; text-decoration: none; }
+    .brand svg { color: var(--mint); width: 31px; height: 31px; }
+    .replay { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 7px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600; }
+    .replay svg { color: var(--mint); }
+    .replay:hover { background: var(--panel); border-color: var(--mint); }
+
+    .intro { padding-block: 44px 28px; }
+    h1 { font-size: clamp(33px, 5.25vw, 65px); font-weight: 690; line-height: 1.02; letter-spacing: -.062em; }
+    .intro p { margin-top: 15px; color: var(--muted); font-size: clamp(15px, 1.7vw, 17px); line-height: 1.5; }
+    .presets { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-bottom: 17px; }
+    .presets-label { font: 600 11px var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-right: 6px; }
+    .preset { padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--muted); font-size: 13px; }
+    .preset:hover, .preset[aria-pressed="true"] { border-color: #44695f; color: var(--mint); background: #172923; }
+
+    .workspace { display: grid; grid-template-columns: minmax(302px, .93fr) minmax(0, 2fr); align-items: start; gap: 16px; }
+    .panel { min-width: 0; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); }
+    .input-panel { padding: 21px; }
+    .panel-title { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 650; letter-spacing: -.02em; }
+    .panel-title .icon { color: var(--mint); }
+    .fields { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 9px; }
+    .package-fields { margin-block: 20px 17px; }
+    label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 570; color: var(--muted); }
+    input, select { width: 100%; min-width: 0; height: 40px; padding: 0 9px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: var(--surface); font: 13px var(--mono); }
+    input::placeholder { color: var(--muted); }
+    input:hover, select:hover { border-color: #58727a; }
+    select { font-size: 12px; }
+    fieldset { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+    .target-fields + .target-fields { margin-top: 14px; }
+    legend { display: flex; align-items: center; gap: 8px; width: 100%; padding: 11px 0 9px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 620; }
+    .target-mark { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border: 1px solid #42675c; background: var(--mint-bg); border-radius: 5px; color: var(--mint); font: 650 11px var(--mono); }
+    .target-b { border-color: #414f66; background: #202c3a; color: var(--sky); }
+    .submit { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px; margin-top: 19px; padding: 0 12px; border: 1px solid transparent; border-radius: 7px; color: #102620; background: var(--mint); font-weight: 720; font-size: 14px; }
+    .submit:hover { background: #b8f6dd; }
+    .submit:disabled { opacity: .72; }
+    .submit-label { display: inline-flex; align-items: center; gap: 8px; }
+
+    .result-panel { --state-color: var(--muted); --state-bg: #203037; }
+    .result-panel[data-state="verified"] { --state-color: var(--mint); --state-bg: var(--mint-bg); }
+    .result-panel[data-state="blocked"], .result-panel[data-state="error"] { --state-color: var(--warning); --state-bg: var(--warning-bg); }
+    .result-main { padding: 21px; }
+    .result-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 15px; }
+    .status-badge { display: inline-flex; align-items: center; gap: 7px; min-height: 25px; padding: 3px 8px; border-radius: 5px; background: var(--state-bg); color: var(--state-color); font: 650 11px var(--mono); }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .route {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(34px, 1.2fr) minmax(0, 1fr);
+      grid-template-rows: repeat(2, minmax(80px, auto));
+      align-items: center;
+      min-height: 174px;
+      padding: 6px 17px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: radial-gradient(circle, #294047 1px, transparent 1.4px) 1px 1px / 15px 15px var(--surface);
+    }
+    .plot-target { grid-column: 1; width: fit-content; max-width: 100%; padding: 6px 7px 6px 0; background: var(--surface); }
+    .plot-a { grid-row: 1; }
+    .plot-b { grid-row: 2; }
+    .plot-label { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 650; }
+    .plot-python { margin-top: 5px; font: 12px var(--mono); color: var(--muted); }
+    .plot-coverage { margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.3; }
+    .track { display: block; grid-column: 2; grid-row: 1 / 3; align-self: stretch; width: 100%; height: 100%; overflow: visible; }
+    .track path { fill: none; stroke: var(--state-color); stroke-width: 2; vector-effect: non-scaling-stroke; }
+    .track .branch-a { stroke: var(--mint); }
+    .track .branch-b { stroke: var(--sky); }
+    .track .stalled { stroke: var(--warning); stroke-dasharray: 4 5; }
+    .track circle { fill: var(--surface); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+    .track .node-a { stroke: var(--mint); }
+    .track .node-b { stroke: var(--sky); }
+    .track .junction { stroke: var(--mint); }
+    .track-joined, .track-blocked { display: none; }
+    [data-state="verified"] .track-pending, [data-state="blocked"] .track-pending { display: none; }
+    [data-state="verified"] .track-joined, [data-state="blocked"] .track-blocked { display: inline; }
+    .track-pending { opacity: .48; }
+    .track-pending path { stroke-dasharray: 4 6; }
+    @media (prefers-reduced-motion: no-preference) {
+      [data-state="loading"] .track-pending path { animation: travel 1.3s linear infinite; }
+      @keyframes travel { to { stroke-dashoffset: -20; } }
+    }
+    .plot-output { grid-column: 3; grid-row: 1 / 3; min-width: 0; padding: 12px; border: 1px solid var(--line); border-left: 2px solid var(--state-color); border-radius: 4px 7px 7px 4px; background: var(--surface); }
+    .plot-output-label { color: var(--muted); font-size: 11px; font-weight: 680; line-height: 1.35; }
+    .plot-version { color: var(--state-color); font: 680 clamp(18px, 3vw, 30px)/1.05 var(--mono); margin-top: 6px; letter-spacing: -.045em; overflow-wrap: anywhere; }
+    [data-state="blocked"] .plot-version, [data-state="error"] .plot-version, [data-state="loading"] .plot-version, [data-state="idle"] .plot-version { font: 650 clamp(14px, 2vw, 21px)/1.18 var(--sans); letter-spacing: -.025em; }
+    .plot-project { max-width: 100%; margin-top: 6px; color: var(--muted); font: 12px var(--mono); overflow-wrap: anywhere; }
+    .result-reason { margin-top: 12px; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+    .source-line { margin-top: 7px; color: var(--muted); font: 11px/1.5 var(--mono); overflow-wrap: anywhere; }
+
+    .evidence { border-top: 1px solid var(--line); }
+    .evidence-title { padding: 13px 21px 5px; font-size: 13px; font-weight: 650; }
+    .artifact-list { padding: 0 21px 6px; margin: 0; list-style: none; }
+    .artifact { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; padding: 8px 0; }
+    .artifact + .artifact { border-top: 1px solid var(--line); }
+    .artifact-details { min-width: 0; font: 12px/1.5 var(--mono); overflow-wrap: anywhere; }
+    .artifact-file { color: var(--ink); font-weight: 640; }
+    a.artifact-file:hover { color: var(--mint); }
+    .artifact-hash { display: block; margin-top: 3px; color: var(--muted); font: 11px/1.4 var(--mono); }
+
+    .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+    .detail-panel { padding: 17px 21px; }
+    .detail-panel p { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .detail-panel .panel-title { margin-bottom: 10px; }
+    .snippet { background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 12px; margin-block: 11px; color: var(--ink); font: 12px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .exports { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+    .sub-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 35px; padding: 5px 9px; border: 1px solid var(--line); border-radius: 6px; color: var(--mint); background: var(--surface); font-size: 12px; font-weight: 630; }
+    .sub-button:hover { border-color: var(--mint); }
+    .export-status:not(:empty) { margin-top: 8px; }
+    .trace { margin: 0; padding: 0; list-style: none; }
+    .trace li { position: relative; padding: 1px 0 11px 18px; color: var(--muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+    .trace li:last-child { padding-bottom: 0; }
+    .trace li::before { content: ''; position: absolute; top: 6px; left: 2px; width: 5px; height: 5px; border: 1px solid var(--mint); border-radius: 50%; background: var(--mint-bg); }
+    .trace li:not(:last-child)::after { content: ''; position: absolute; top: 14px; bottom: -4px; left: 5px; width: 1px; background: var(--line); }
+    .trace-name { display: block; font: 650 12px/1.5 var(--mono); color: var(--ink); }
+    .scope { margin-block: 24px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.55; }
+
+    @media (max-width: 820px) {
+      .wrap { width: calc(100% - 36px); }
+      .workspace { grid-template-columns: minmax(255px, .9fr) minmax(0, 1.3fr); gap: 12px; }
+      .result-main, .input-panel, .detail-panel { padding: 16px; }
+      .route { grid-template-columns: minmax(0, 1.25fr) minmax(34px, .8fr) minmax(0, 1fr); padding-inline: 10px; }
+      .evidence-title { padding-inline: 16px; }
+      .artifact-list { padding-inline: 16px; }
+    }
+    @media (max-width: 680px) {
+      .topbar .wrap { min-height: 59px; }
+      .intro { padding-block: 30px 22px; }
+      .workspace, .details-grid { grid-template-columns: minmax(0, 1fr); }
+      .input-panel { display: grid; gap: 14px 10px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .input-panel .panel-title, .package-fields, .submit { grid-column: 1 / -1; }
+      .package-fields, .target-fields + .target-fields, .submit { margin: 0; }
+      .target-fields .fields { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+    }
+    @media (max-width: 375px) {
+      .wrap { width: calc(100% - 24px); }
+      .presets { gap: 5px; }
+      .preset { padding-inline: 7px; font-size: 12px; }
+      .plot-output { padding-inline: 8px; }
+      .plot-label { font-size: 12px; }
+    }
+    .resources{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:16px 0}
+    .resources a{color:var(--mint);font-weight:600}
+    #evidence-mode{color:var(--sky);font-size:14px;line-height:1.5;margin:0 0 15px}
+    #evidence-mode:empty{display:none}
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to wheel checker</a>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <circle cx="16" cy="16" r="13.5" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M3 11h6.5l6.5 5h13M3 21h6.5l6.5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="16" cy="16" r="3" fill="#0c1215" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+        Wheelproof
+      </a>
+      <a class="replay" href="/agent">
+        <svg class="icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 4.5 11.5 8 6 11.5v-7Z" stroke="currentColor" stroke-linejoin="round"/><circle cx="8" cy="8" r="7" stroke="currentColor"/></svg>
+        Agent replay
+      </a>
+    </div>
+  </header>
+
+  <main id="main" class="wrap" tabindex="-1">
+    <div class="intro">
+      <h1>PyPI wheel compatibility</h1>
+      <p>Find the newest stable release with a wheel for both Python environments. Compare each wheel’s SHA-256 across two PyPI APIs.</p>
+    </div>
+
+    <div class="resources" hidden id="resources">
+      <a href="https://github.com/zcqsaz/wheelproof">Source code</a>
+      <a href="./Wheelproof.mp4">Watch the tool run (3:57)</a>
+      <a href="./Wheelproof.pdf">Presentation (PDF)</a>
+    </div>
+    <div class="presets" role="group" aria-label="Example checks">
+      <span class="presets-label">Try an example</span>
+      <button class="preset" type="button" data-example="shared" aria-pressed="true">Shared release</button>
+      <button class="preset" type="button" data-example="blocked" aria-pressed="false">No overlap</button>
+      <button class="preset" type="button" data-example="universal" aria-pressed="false">Universal wheel</button>
+    </div>
+
+    <div id="evidence-mode" role="status"></div>
+    <div class="workspace">
+      <form id="checker" class="panel input-panel" aria-labelledby="checker-title">
+        <h2 id="checker-title" class="panel-title">
+          <svg class="icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M1.5 4h13m-13 8h13M5 2v4m6 4v4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Check settings
+        </h2>
+        <div class="fields package-fields">
+          <div><label for="project">Package</label><input id="project" name="project" value="scipy" maxlength="150" required autocomplete="off" spellcheck="false"></div>
+          <div><label for="spec">Version constraint</label><input id="spec" name="spec" value="&gt;=1.7,&lt;1.13" maxlength="150" autocomplete="off" spellcheck="false" placeholder="Any version"></div>
+        </div>
+        <fieldset class="target-fields">
+          <legend><span class="target-mark" aria-hidden="true">A</span> Target A</legend>
+          <div class="fields">
+            <div><label for="python-a">Python version</label><input id="python-a" name="python-a" value="3.8.18" pattern="[0-9]+\.[0-9]+\.[0-9]+" title="Enter a full Python version, for example 3.8.18" required autocomplete="off" spellcheck="false"></div>
+            <div><label for="platform-a">Platform</label><select id="platform-a" name="platform-a"><option value="win_amd64">Windows x64</option><option value="manylinux_2_17_x86_64">Manylinux x64</option></select></div>
+          </div>
+        </fieldset>
+        <fieldset class="target-fields">
+          <legend><span class="target-mark target-b" aria-hidden="true">B</span> Target B</legend>
+          <div class="fields">
+            <div><label for="python-b">Python version</label><input id="python-b" name="python-b" value="3.11.9" pattern="[0-9]+\.[0-9]+\.[0-9]+" title="Enter a full Python version, for example 3.11.9" required autocomplete="off" spellcheck="false"></div>
+            <div><label for="platform-b">Platform</label><select id="platform-b" name="platform-b"><option value="win_amd64">Windows x64</option><option value="manylinux_2_17_x86_64" selected>Manylinux x64</option></select></div>
+          </div>
+        </fieldset>
+        <button class="submit" id="check-button" type="submit">
+          <span class="submit-label"><svg class="icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m5 2.5 8 5.5-8 5.5v-11Z" fill="currentColor"/></svg><span id="button-text">Check wheels</span></span>
+          <svg class="icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </form>
+
+      <section id="result-panel" class="panel result-panel" aria-labelledby="result-title" data-state="idle">
+        <div class="result-main">
+          <div class="result-top">
+            <h2 id="result-title" class="panel-title">
+              <svg class="icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4h3l3 4-3 4H2m6-4h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Resolution
+            </h2>
+            <p class="status-badge" role="status"><span class="status-dot" aria-hidden="true"></span><span id="status-text">Ready</span><span id="status-detail" class="sr-only"></span></p>
+          </div>
+          <figure class="route" aria-label="Wheel compatibility by target">
+            <div class="plot-target plot-a" id="plot-a">
+              <div class="plot-label"><span class="target-mark">A</span><span data-platform></span></div>
+              <p class="plot-python" data-python></p>
+              <p class="plot-coverage" data-coverage hidden></p>
+            </div>
+            <div class="plot-target plot-b" id="plot-b">
+              <div class="plot-label"><span class="target-mark target-b">B</span><span data-platform></span></div>
+              <p class="plot-python" data-python></p>
+              <p class="plot-coverage" data-coverage hidden></p>
+            </div>
+            <svg class="track" viewBox="0 0 180 160" preserveAspectRatio="none" aria-hidden="true">
+              <g class="track-pending">
+                <path d="M5 40H54 C82 40 85 75 108 80H180 M5 120H54 C82 120 85 85 108 80"/>
+                <circle class="node-a" cx="5" cy="40" r="3.5"/><circle class="node-b" cx="5" cy="120" r="3.5"/>
+              </g>
+              <g class="track-joined">
+                <path class="branch-b" d="M5 120H54 C82 120 85 85 108 80"/>
+                <path class="branch-a" d="M5 40H54 C82 40 85 75 108 80H180"/>
+                <circle class="node-a" cx="5" cy="40" r="3.5"/><circle class="node-b" cx="5" cy="120" r="3.5"/><circle class="junction" cx="109" cy="80" r="4.5"/>
+              </g>
+              <g class="track-blocked">
+                <path class="stalled" d="M5 40H54 C75 40 86 68 107 68H140 M5 120H54 C75 120 86 92 107 92H140"/>
+                <path d="m145 64 8 8m0-8-8 8m0 16 8 8m0-8-8 8" stroke-linecap="round"/>
+                <circle class="node-a" cx="5" cy="40" r="3.5"/><circle class="node-b" cx="5" cy="120" r="3.5"/>
+              </g>
+            </svg>
+            <div class="plot-output">
+              <p class="plot-output-label">Shared release</p>
+              <p id="version" class="plot-version">Pending</p>
+              <p id="result-project" class="plot-project" hidden></p>
+            </div>
+          </figure>
+          <p id="reason" class="result-reason">Check the two selected environments to find a shared release.</p>
+          <p id="source-line" class="source-line" hidden><span id="source"></span><time id="checked-at" hidden></time></p>
+        </div>
+        <section id="evidence" class="evidence" aria-labelledby="evidence-title" hidden>
+          <h3 id="evidence-title" class="evidence-title">Wheel files</h3>
+          <ol id="artifacts" class="artifact-list"></ol>
+        </section>
+      </section>
+    </div>
+
+    <div id="details" class="details-grid" hidden>
+      <section class="panel detail-panel" aria-labelledby="snippet-title">
+        <h2 id="snippet-title" class="panel-title">
+          <svg class="icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m5 4-4 4 4 4m6-8 4 4-4 4m-2-9L7 13" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Pinned requirement
+        </h2>
+        <p id="snippet-note"></p>
+        <pre class="snippet" id="snippet" tabindex="0" aria-label="Hashed pip requirement" hidden></pre>
+        <div id="exports" class="exports" hidden>
+          <button class="sub-button" id="copy" type="button">Copy requirement</button>
+          <button class="sub-button" id="download" type="button">Download .txt</button>
+        </div>
+        <p id="export-status" class="export-status" role="status"></p>
+      </section>
+      <section class="panel detail-panel" aria-labelledby="trace-title">
+        <h2 id="trace-title" class="panel-title">
+          <svg class="icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3 4 3 4-3 4m5 0h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Resolver tool trace
+        </h2>
+        <ol id="trace" class="trace"></ol>
+        <p id="no-trace" hidden>No tool steps were returned.</p>
+      </section>
+    </div>
+
+    <footer class="scope">Wheelproof compares file metadata from the <a href="https://docs.pypi.org/api/index-api/">PyPI Simple index</a> and <a href="https://docs.pypi.org/api/json/#get-a-release">release JSON</a>. The check covers wheel tags, Python version and listed hashes. It does not test installation or resolve dependencies.</footer>
+    <noscript><p>Enable JavaScript to check PyPI wheel compatibility.</p></noscript>
+  </main>
+
+  <script>
+    'use strict';
+
+    const byId = id => document.getElementById(id);
+    const form = byId('checker');
+    const resultPanel = byId('result-panel');
+    const checkButton = byId('check-button');
+    const presetButtons = [...document.querySelectorAll('[data-example]')];
+    const targetIds = ['a', 'b'];
+    const examples = {
+      shared: { project: 'scipy', spec: '>=1.7,<1.13' },
+      blocked: { project: 'scipy', spec: '>=1.12,<1.13' },
+      universal: { project: 'requests', spec: '==2.32.3' }
+    };
+    const exampleTargets = [
+      { python: '3.8.18', platform: 'win_amd64' },
+      { python: '3.11.9', platform: 'manylinux_2_17_x86_64' }
+    ];
+    const platforms = { win_amd64: 'Windows x64', manylinux_2_17_x86_64: 'Manylinux x64' };
+    const timeFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+    let currentCheck;
+
+    function readInputs() {
+      return {
+        project: byId('project').value.trim(),
+        spec: byId('spec').value.trim(),
+        targets: targetIds.map(id => ({
+          python: byId(`python-${id}`).value.trim(),
+          platform: byId(`platform-${id}`).value
+        }))
+      };
+    }
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      node.className = className;
+      node.textContent = text;
+      return node;
+    }
+
+    function describeState(state, badge, version, project, reason) {
+      resultPanel.dataset.state = state;
+      byId('status-text').textContent = badge;
+      byId('status-detail').textContent = {
+        verified: `. ${project} ${version}.`,
+        blocked: `. ${reason}`,
+        error: `. ${reason}`
+      }[state] ?? '';
+      byId('version').textContent = version;
+      const resultProject = byId('result-project');
+      resultProject.textContent = project;
+      resultProject.hidden = !project;
+      byId('reason').textContent = reason;
+    }
+
+    function renderTargets(targets, coverage = []) {
+      for (const [index, id] of targetIds.entries()) {
+        const plot = byId(`plot-${id}`);
+        const { python, platform } = targets[index];
+        plot.querySelector('[data-platform]').textContent = platforms[platform] ?? platform;
+        plot.querySelector('[data-python]').textContent = python ? `Python ${python}` : 'Python version needed';
+        const match = coverage.find(item => item.python === python && item.platform === platform);
+        const label = plot.querySelector('[data-coverage]');
+        label.hidden = !match;
+        if (match) {
+          label.textContent = match.latest
+            ? `Latest ${match.latest} · ${match.count} ${match.count === 1 ? 'release' : 'releases'}`
+            : 'No matching releases';
+        }
+      }
+    }
+
+    function clearResult() {
+      byId('evidence').hidden = true;
+      byId('source-line').hidden = true;
+      byId('details').hidden = true;
+      byId('artifacts').replaceChildren();
+      byId('trace').replaceChildren();
+      byId('snippet').textContent = '';
+      byId('export-status').textContent = '';
+    }
+
+    function wheelLink(file) {
+      const href = URL.canParse(file.url) ? new URL(file.url) : null;
+      if (href?.protocol === 'https:' && href.hostname === 'files.pythonhosted.org' && !href.username && !href.password) {
+        const link = element('a', 'artifact-file', file.filename);
+        link.href = href.href;
+        return link;
+      }
+      return element('span', 'artifact-file', file.filename);
+    }
+
+    function renderArtifacts(artifacts, targets) {
+      const remaining = [...artifacts];
+      const items = targets.flatMap((target, index) => {
+        const position = remaining.findIndex(file => file.python === target.python && file.platform === target.platform);
+        if (position < 0) return [];
+        const [file] = remaining.splice(position, 1);
+        const row = element('li', 'artifact', '');
+        const label = index === 0 ? 'A' : 'B';
+        const marker = element('span', index === 0 ? 'target-mark' : 'target-mark target-b', label);
+        marker.setAttribute('aria-hidden', 'true');
+        const details = element('div', 'artifact-details', '');
+        details.append(element('span', 'sr-only', `Target ${label} `), wheelLink(file), element('code', 'artifact-hash', `SHA-256  ${file.sha256}`));
+        row.append(marker, details);
+        return [row];
+      });
+      byId('artifacts').replaceChildren(...items);
+      byId('evidence').hidden = items.length === 0;
+    }
+
+    function renderResponse(data) {
+      const verified = data.status === 'verified';
+      describeState(data.status, verified ? 'Hashes match' : 'Blocked', data.version ?? 'No verified release', data.project, data.reason);
+      renderTargets(data.targets, data.coverage);
+      renderArtifacts(data.artifacts, data.targets);
+
+      const checkedAt = new Date(data.checked_at);
+      const time = byId('checked-at');
+      time.hidden = !data.checked_at || Number.isNaN(checkedAt.getTime());
+      if (!time.hidden) {
+        time.dateTime = checkedAt.toISOString();
+        time.textContent = ` · ${timeFormat.format(checkedAt)} UTC`;
+      }
+      byId('source').textContent = data.source;
+      byId('source-line').hidden = !data.source;
+
+      const hasRequirement = Boolean(data.requirement);
+      const snippet = byId('snippet');
+      snippet.textContent = data.requirement ?? '';
+      snippet.hidden = !hasRequirement;
+      byId('exports').hidden = !hasRequirement;
+      byId('snippet-note').textContent = hasRequirement ? 'A hashed pip requirement for this package.' : 'A verified release is required to export a pin.';
+      byId('trace').replaceChildren(...data.trace.map(step => {
+        const item = element('li', '', '');
+        item.append(element('span', 'trace-name', step.tool), element('span', '', step.detail));
+        return item;
+      }));
+      byId('no-trace').hidden = data.trace.length > 0;
+      byId('details').hidden = false;
+    }
+
+    function setLoading(loading) {
+      checkButton.disabled = loading;
+      byId('button-text').textContent = loading ? 'Checking wheels…' : 'Check wheels';
+    }
+
+    async function runCheck(example) {
+      if (!form.reportValidity()) return;
+      const input = readInputs();
+      currentCheck?.abort();
+      const controller = new AbortController();
+      currentCheck = controller;
+      clearResult();
+      setLoading(true);
+      renderTargets(input.targets);
+      describeState('loading', 'Checking PyPI', 'Checking…', input.project, 'Looking up wheel files for both targets.');
+
+      try {
+        if (typeof window.resolveLive === 'function') {
+          const label = byId('evidence-mode');
+          label.textContent = example ? 'Opening the recorded example…' :
+            'Live check. The first request loads Python in your browser, then queries PyPI.';
+          const row = example ? (await (await fetch('./examples.json', {signal: controller.signal})).json())[example] :
+                                await window.resolveLive(input, controller.signal);
+          if (controller.signal.aborted) return;
+          renderResponse(row);
+          label.textContent = example ? 'Recorded example from ' + row.checked_at.slice(0,10) +
+            '. Select Check wheels to run a fresh PyPI query.' : 'Live PyPI check completed in your browser.';
+          return;
+        }
+        const response = await fetch('/api/resolve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(input),
+          signal: controller.signal
+        });
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        if (!response.ok) {
+          describeState('error', 'Request failed', 'Check unavailable', input.project,
+            typeof data.detail === 'string' ? data.detail : `The resolver returned HTTP ${response.status}.`);
+          return;
+        }
+        if (data.status !== 'verified' && data.status !== 'blocked') throw new Error('Unexpected resolver state');
+        renderResponse(data);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        clearResult();
+        renderTargets(input.targets);
+        byId('evidence-mode').textContent = '';
+        describeState('error', 'Request failed', 'Check unavailable', input.project,
+          typeof window.resolveLive === 'function' ? (error.message || 'Select a recorded example or retry the live check.') :
+          'Wheelproof could not read a response from the resolver. Try the check again.');
+      } finally {
+        if (currentCheck === controller) {
+          currentCheck = undefined;
+          setLoading(false);
+        }
+      }
+    }
+
+    function loadExample(name) {
+      const { project, spec } = examples[name];
+      byId('project').value = project;
+      byId('spec').value = spec;
+      for (const [index, id] of targetIds.entries()) {
+        byId(`python-${id}`).value = exampleTargets[index].python;
+        byId(`platform-${id}`).value = exampleTargets[index].platform;
+      }
+      for (const button of presetButtons) button.setAttribute('aria-pressed', String(button.dataset.example === name));
+      runCheck(name);
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      runCheck();
+    });
+    form.addEventListener('input', () => {
+      byId('evidence-mode').textContent = '';
+      currentCheck?.abort();
+      currentCheck = undefined;
+      setLoading(false);
+      for (const button of presetButtons) button.setAttribute('aria-pressed', 'false');
+      clearResult();
+      renderTargets(readInputs().targets);
+      describeState('idle', 'Ready', 'Pending', '', 'Check the two selected environments to find a shared release.');
+    });
+    for (const button of presetButtons) button.addEventListener('click', () => loadExample(button.dataset.example));
+
+    byId('copy').addEventListener('click', async () => {
+      const snippet = byId('snippet');
+      const status = byId('export-status');
+      try {
+        await navigator.clipboard.writeText(snippet.textContent);
+        status.textContent = 'Requirement copied.';
+      } catch {
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(snippet);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = document.execCommand('copy') ? 'Requirement copied.' : 'Requirement selected. Copy it with your keyboard.';
+      }
+    });
+
+    byId('download').addEventListener('click', () => {
+      const requirement = byId('snippet').textContent;
+      const url = URL.createObjectURL(new Blob([requirement.trimEnd(), '\n'], { type: 'text/plain;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'requirements.txt';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    byId('resources').hidden = typeof window.resolveLive !== 'function';
+    loadExample('shared');
+  </script>
+</body>
+</html>

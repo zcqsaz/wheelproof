@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recorded MCP calls | Wheelproof</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1215;color:#edf5f4;font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+main{max-width:1030px;padding:32px clamp(18px,4vw,55px) 60px;margin:auto}
+nav,header,summary{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+nav,section,details{border-bottom:1px solid #293b42}nav{padding-bottom:24px}a,strong,.ok{color:#8ce9c4}a{text-underline-offset:4px}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.1;letter-spacing:-.04em;margin:38px 0 16px}
+p{color:#aec1c7;max-width:80ch}button,code,pre,.meta,.state{font:14px/1.55 Consolas,monospace}
+button{background:#121c21;border:1px solid #395259;border-radius:6px;color:#edf5f4;padding:11px 14px;cursor:pointer}
+button[aria-pressed=true]{background:#8ce9c4;color:#0c1215;border-color:#8ce9c4;font-weight:700}
+#cases{display:flex;gap:8px;flex-wrap:wrap;margin:32px 0 14px}
+#request{color:#9bc6ee;white-space:pre-wrap;overflow-wrap:anywhere}
+section{padding:3px 0 18px}h2{font-size:24px;letter-spacing:-.025em;margin:18px 0 8px}
+details{padding:15px 0}summary{cursor:pointer;justify-content:flex-start;gap:12px}
+summary:before{content:'+';color:#a0b4bb}details[open]>summary:before{content:'−'}
+.state{margin-left:auto}.warn{color:#ffca8f}pre{font-size:13px;color:#c6d6db;background:#121c21;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.meta{color:#a0b4bb;overflow-wrap:anywhere}.trail{padding-top:23px}footer{margin-top:28px}
+@media(max-width:580px){.state{width:100%;padding-left:20px}button{width:100%}}
+</style>
+<main>
+<nav><strong>Wheelproof</strong><a href="/">Check another package</a></nav>
+<h1>Inside an agent run</h1>
+<p>Replay three recorded requests from a local Qwen model. Expand a step to see the exact observation, model choice and MCP response. Rejected choices never reached PyPI.</p>
+<div id="facts" class="meta" role="status">Reading the recorded run…</div>
+<div id="cases" aria-label="Select a test case"></div>
+<section><header><h2 id="title"></h2><span id="status" class="state"></span></header><div id="request" class="meta"></div></section>
+<div id="steps"></div>
+<div class="trail"><strong>Independent download check</strong><p id="download"></p></div>
+<footer><a href="/agent_trace.json">Raw MCP trace</a> &nbsp; / &nbsp; <a href="/download_checks.json">pip receipts</a></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+function node(tag,txt,cls=''){const el=document.createElement(tag);el.textContent=txt;el.className=cls;return el}
+function show(run,idx){
+  [...$('cases').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===idx)));
+  const c=run.case, final=run.events.at(-1).result;
+  $('title').textContent=c.name;
+  $('request').textContent=c.project+c.spec+'\n'+c.targets.map(t=>'CPython '+t.python+'  '+t.platform).join('\n')+
+    (c.alternative?'\nAllowed alternative: '+c.alternative[0].python+' on Windows':'\nRuntime changes disabled');
+  $('status').className='state '+(final?'ok':'warn');
+  $('status').textContent=final?'VERIFIED  '+final.version:'NO SHARED WHEEL';
+  $('steps').replaceChildren();
+  run.events.forEach((e,i)=>{
+    const d=document.createElement('details'),s=document.createElement('summary');
+    const label=e.refused?'refused before tool call':e.tool?e.result.status+(e.result.version?'  '+e.result.version:''):'no export';
+    s.append(node('span',String(i+1).padStart(2,'0'),'meta'),node('code',e.tool||e.action),
+             node('span',label,'state '+(e.refused||e.result?.status==='blocked'?'warn':'ok')));
+    d.append(s,node('pre',JSON.stringify(e,null,2)));$('steps').append(d);
+  });
+  if(final)$('steps').append(node('pre',final.requirement));
+}
+Promise.all(['/agent_trace.json','/download_checks.json'].map(url=>fetch(url).then(r=>r.json()))).then(([t,proof])=>{
+  const events=t.runs.flatMap(r=>r.events);
+  $('facts').textContent=t.model+' / '+t.started.slice(0,10)+' UTC / '+events.filter(e=>e.tool).length+
+   ' MCP calls / '+events.filter(e=>e.refused).length+' refused decisions';
+  t.runs.forEach((r,i)=>{const b=node('button',r.case.name);b.onclick=()=>show(r,i);$('cases').append(b)});
+  $('download').textContent='pip '+proof.pip+' fetched '+proof.files.length+' wheels with hash checking enabled. The filenames and file digests matched the exported records. Two controls failed as expected, one with an altered hash and one with an unsupported Python version.';
+  show(t.runs[0],0)
+}).catch(()=>{$('facts').textContent='Could not load the saved run. Check the receipt files.'});
+</script>
+</html>

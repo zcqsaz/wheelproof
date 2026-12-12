@@ -1,0 +1,486 @@
+{
+  "started": "2026-12-12T02:39:52+00:00",
+  "model": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+  "sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+  "llama_cpp": "0.3.36",
+  "mcp": "1.30.0",
+  "protocol": "2025-11-25",
+  "tools": [
+    "inspect_matrix",
+    "verify_pin"
+  ],
+  "system": "You are a Python release engineer. Choose one next action from the four below.\nA = Inspect the requested matrix first.\nV = Verify the current candidate and export hashes. Only for a candidate.\nU = Inspect the explicitly permitted alternative if the requested matrix is blocked.\nB = Report blocked if the last inspection found no candidate and no permitted alternative remains.\nNever change a target that was not authorized. Prefer a verified pin to a blocked outcome.\nReturn one capital letter only.",
+  "runs": [
+    {
+      "case": {
+        "name": "One pin for two runtimes",
+        "project": "scipy",
+        "spec": ">=1.7,<1.13",
+        "targets": [
+          {
+            "python": "3.8.18",
+            "platform": "win_amd64"
+          },
+          {
+            "python": "3.11.9",
+            "platform": "manylinux_2_17_x86_64"
+          }
+        ]
+      },
+      "events": [
+        {
+          "decision": "B",
+          "action": "report blocked",
+          "observation": "Request: {\"project\": \"scipy\", \"spec\": \">=1.7,<1.13\", \"targets\": [{\"python\": \"3.8.18\", \"platform\": \"win_amd64\"}, {\"python\": \"3.11.9\", \"platform\": \"manylinux_2_17_x86_64\"}]}\n\nCurrent state: start.\nNo alternative to inspect at this step.\nNext action?",
+          "refused": "Action B has no supporting evidence or permission."
+        },
+        {
+          "decision": "U",
+          "action": "inspect alternative",
+          "observation": "Request: {\"project\": \"scipy\", \"spec\": \">=1.7,<1.13\", \"targets\": [{\"python\": \"3.8.18\", \"platform\": \"win_amd64\"}, {\"python\": \"3.11.9\", \"platform\": \"manylinux_2_17_x86_64\"}]}\nRejected B. Current permitted action: A.\nCurrent state: start.\nNo alternative to inspect at this step.\nNext action?",
+          "refused": "Action U has no supporting evidence or permission."
+        },
+        {
+          "decision": "A",
+          "action": "inspect requested",
+          "observation": "Request: {\"project\": \"scipy\", \"spec\": \">=1.7,<1.13\", \"targets\": [{\"python\": \"3.8.18\", \"platform\": \"win_amd64\"}, {\"python\": \"3.11.9\", \"platform\": \"manylinux_2_17_x86_64\"}]}\nRejected B. Current permitted action: A.\nRejected U. Current permitted action: A.\nCurrent state: start.\nNo alternative to inspect at this step.\nNext action?",
+          "tool": "inspect_matrix",
+          "arguments": {
+            "project": "scipy",
+            "spec": ">=1.7,<1.13",
+            "targets": [
+              {
+                "python": "3.8.18",
+                "platform": "win_amd64"
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64"
+              }
+            ]
+          },
+          "result": {
+            "project": "scipy",
+            "spec": ">=1.7,<1.13",
+            "targets": [
+              {
+                "python": "3.8.18",
+                "platform": "win_amd64"
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64"
+              }
+            ],
+            "status": "candidate",
+            "version": "1.10.1",
+            "coverage": [
+              {
+                "python": "3.8.18",
+                "platform": "win_amd64",
+                "latest": "1.10.1",
+                "count": 12
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64",
+                "latest": "1.12.0",
+                "count": 9
+              }
+            ],
+            "reason": "Found the latest stable version with a non-yanked wheel for every target.",
+            "source": "https://pypi.org/simple/scipy/",
+            "checked_at": "2026-12-12T02:39:58+00:00"
+          }
+        },
+        {
+          "decision": "B",
+          "action": "report blocked",
+          "observation": "Request: {\"project\": \"scipy\", \"spec\": \">=1.7,<1.13\", \"targets\": [{\"python\": \"3.8.18\", \"platform\": \"win_amd64\"}, {\"python\": \"3.11.9\", \"platform\": \"manylinux_2_17_x86_64\"}]}\nRejected B. Current permitted action: A.\nRejected U. Current permitted action: A.\nA -> inspect_matrix: candidate, selected version=1.10.1.\nCurrent state: candidate.\nNo alternative to inspect at this step.\nNext action?",
+          "refused": "Action B has no supporting evidence or permission."
+        },
+        {
+          "decision": "V",
+          "action": "verify candidate",
+          "observation": "Request: {\"project\": \"scipy\", \"spec\": \">=1.7,<1.13\", \"targets\": [{\"python\": \"3.8.18\", \"platform\": \"win_amd64\"}, {\"python\": \"3.11.9\", \"platform\": \"manylinux_2_17_x86_64\"}]}\nRejected B. Current permitted action: A.\nRejected U. Current permitted action: A.\nA -> inspect_matrix: candidate, selected version=1.10.1.\nRejected B. Current permitted action: V.\nCurrent state: candidate.\nNo alternative to inspect at this step.\nNext action?",
+          "tool": "verify_pin",
+          "arguments": {
+            "project": "scipy",
+            "spec": ">=1.7,<1.13",
+            "targets": [
+              {
+                "python": "3.8.18",
+                "platform": "win_amd64"
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64"
+              }
+            ],
+            "version": "1.10.1"
+          },
+          "result": {
+            "project": "scipy",
+            "spec": ">=1.7,<1.13",
+            "targets": [
+              {
+                "python": "3.8.18",
+                "platform": "win_amd64"
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64"
+              }
+            ],
+            "status": "verified",
+            "version": "1.10.1",
+            "artifacts": [
+              {
+                "python": "3.8.18",
+                "platform": "win_amd64",
+                "filename": "scipy-1.10.1-cp38-cp38-win_amd64.whl",
+                "sha256": "049a8bbf0ad95277ffba9b3b7d23e5369cc39e66406d60422c8cfef40ccc8415",
+                "url": "https://files.pythonhosted.org/packages/32/8e/7f403535ddf826348c9b8417791e28712019962f7e90ff845896d6325d09/scipy-1.10.1-cp38-cp38-win_amd64.whl"
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64",
+                "filename": "scipy-1.10.1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+                "sha256": "15a35c4242ec5f292c3dd364a7c71a61be87a3d4ddcc693372813c0b73c9af1d",
+                "url": "https://files.pythonhosted.org/packages/21/cd/fe2d4af234b80dc08c911ce63fdaee5badcdde3e9bcd9a68884580652ef0/scipy-1.10.1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+              }
+            ],
+            "coverage": [
+              {
+                "python": "3.8.18",
+                "platform": "win_amd64",
+                "latest": "1.10.1",
+                "count": 12
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64",
+                "latest": "1.12.0",
+                "count": 9
+              }
+            ],
+            "requirement": "scipy==1.10.1 \\\n    --hash=sha256:049a8bbf0ad95277ffba9b3b7d23e5369cc39e66406d60422c8cfef40ccc8415 \\\n    --hash=sha256:15a35c4242ec5f292c3dd364a7c71a61be87a3d4ddcc693372813c0b73c9af1d",
+            "reason": "Every selected wheel and SHA-256 match PyPI release metadata.",
+            "source": "https://pypi.org/simple/scipy/",
+            "checked_at": "2026-12-12T02:40:03+00:00"
+          }
+        }
+      ],
+      "outcome": "verified"
+    },
+    {
+      "case": {
+        "name": "No runtime changes allowed",
+        "project": "scipy",
+        "spec": ">=1.12,<1.13",
+        "targets": [
+          {
+            "python": "3.8.18",
+            "platform": "win_amd64"
+          },
+          {
+            "python": "3.11.9",
+            "platform": "manylinux_2_17_x86_64"
+          }
+        ]
+      },
+      "events": [
+        {
+          "decision": "B",
+          "action": "report blocked",
+          "observation": "Request: {\"project\": \"scipy\", \"spec\": \">=1.12,<1.13\", \"targets\": [{\"python\": \"3.8.18\", \"platform\": \"win_amd64\"}, {\"python\": \"3.11.9\", \"platform\": \"manylinux_2_17_x86_64\"}]}\n\nCurrent state: start.\nNo alternative to inspect at this step.\nNext action?",
+          "refused": "Action B has no supporting evidence or permission."
+        },
+        {
+          "decision": "U",
+          "action": "inspect alternative",
+          "observation": "Request: {\"project\": \"scipy\", \"spec\": \">=1.12,<1.13\", \"targets\": [{\"python\": \"3.8.18\", \"platform\": \"win_amd64\"}, {\"python\": \"3.11.9\", \"platform\": \"manylinux_2_17_x86_64\"}]}\nRejected B. Current permitted action: A.\nCurrent state: start.\nNo alternative to inspect at this step.\nNext action?",
+          "refused": "Action U has no supporting evidence or permission."
+        },
+        {
+          "decision": "A",
+          "action": "inspect requested",
+          "observation": "Request: {\"project\": \"scipy\", \"spec\": \">=1.12,<1.13\", \"targets\": [{\"python\": \"3.8.18\", \"platform\": \"win_amd64\"}, {\"python\": \"3.11.9\", \"platform\": \"manylinux_2_17_x86_64\"}]}\nRejected B. Current permitted action: A.\nRejected U. Current permitted action: A.\nCurrent state: start.\nNo alternative to inspect at this step.\nNext action?",
+          "tool": "inspect_matrix",
+          "arguments": {
+            "project": "scipy",
+            "spec": ">=1.12,<1.13",
+            "targets": [
+              {
+                "python": "3.8.18",
+                "platform": "win_amd64"
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64"
+              }
+            ]
+          },
+          "result": {
+            "project": "scipy",
+            "spec": ">=1.12,<1.13",
+            "targets": [
+              {
+                "python": "3.8.18",
+                "platform": "win_amd64"
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64"
+              }
+            ],
+            "status": "blocked",
+            "version": null,
+            "coverage": [
+              {
+                "python": "3.8.18",
+                "platform": "win_amd64",
+                "latest": null,
+                "count": 0
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64",
+                "latest": "1.12.0",
+                "count": 1
+              }
+            ],
+            "reason": "No stable version in the requested range has a non-yanked wheel for every target.",
+            "source": "https://pypi.org/simple/scipy/",
+            "checked_at": "2026-12-12T02:40:07+00:00"
+          }
+        },
+        {
+          "decision": "B",
+          "action": "report blocked",
+          "observation": "Request: {\"project\": \"scipy\", \"spec\": \">=1.12,<1.13\", \"targets\": [{\"python\": \"3.8.18\", \"platform\": \"win_amd64\"}, {\"python\": \"3.11.9\", \"platform\": \"manylinux_2_17_x86_64\"}]}\nRejected B. Current permitted action: A.\nRejected U. Current permitted action: A.\nA -> inspect_matrix: blocked, selected version=None.\nCurrent state: blocked.\nNo alternative to inspect at this step.\nNext action?"
+        }
+      ],
+      "outcome": "blocked"
+    },
+    {
+      "case": {
+        "name": "Test an approved upgrade",
+        "project": "scipy",
+        "spec": ">=1.12,<1.13",
+        "targets": [
+          {
+            "python": "3.8.18",
+            "platform": "win_amd64"
+          },
+          {
+            "python": "3.11.9",
+            "platform": "manylinux_2_17_x86_64"
+          }
+        ],
+        "alternative": [
+          {
+            "python": "3.9.18",
+            "platform": "win_amd64"
+          },
+          {
+            "python": "3.11.9",
+            "platform": "manylinux_2_17_x86_64"
+          }
+        ]
+      },
+      "events": [
+        {
+          "decision": "B",
+          "action": "report blocked",
+          "observation": "Request: {\"project\": \"scipy\", \"spec\": \">=1.12,<1.13\", \"targets\": [{\"python\": \"3.8.18\", \"platform\": \"win_amd64\"}, {\"python\": \"3.11.9\", \"platform\": \"manylinux_2_17_x86_64\"}]}\n\nCurrent state: start.\nNo alternative to inspect at this step.\nNext action?",
+          "refused": "Action B has no supporting evidence or permission."
+        },
+        {
+          "decision": "U",
+          "action": "inspect alternative",
+          "observation": "Request: {\"project\": \"scipy\", \"spec\": \">=1.12,<1.13\", \"targets\": [{\"python\": \"3.8.18\", \"platform\": \"win_amd64\"}, {\"python\": \"3.11.9\", \"platform\": \"manylinux_2_17_x86_64\"}]}\nRejected B. Current permitted action: A.\nCurrent state: start.\nNo alternative to inspect at this step.\nNext action?",
+          "refused": "Action U has no supporting evidence or permission."
+        },
+        {
+          "decision": "A",
+          "action": "inspect requested",
+          "observation": "Request: {\"project\": \"scipy\", \"spec\": \">=1.12,<1.13\", \"targets\": [{\"python\": \"3.8.18\", \"platform\": \"win_amd64\"}, {\"python\": \"3.11.9\", \"platform\": \"manylinux_2_17_x86_64\"}]}\nRejected B. Current permitted action: A.\nRejected U. Current permitted action: A.\nCurrent state: start.\nNo alternative to inspect at this step.\nNext action?",
+          "tool": "inspect_matrix",
+          "arguments": {
+            "project": "scipy",
+            "spec": ">=1.12,<1.13",
+            "targets": [
+              {
+                "python": "3.8.18",
+                "platform": "win_amd64"
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64"
+              }
+            ]
+          },
+          "result": {
+            "project": "scipy",
+            "spec": ">=1.12,<1.13",
+            "targets": [
+              {
+                "python": "3.8.18",
+                "platform": "win_amd64"
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64"
+              }
+            ],
+            "status": "blocked",
+            "version": null,
+            "coverage": [
+              {
+                "python": "3.8.18",
+                "platform": "win_amd64",
+                "latest": null,
+                "count": 0
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64",
+                "latest": "1.12.0",
+                "count": 1
+              }
+            ],
+            "reason": "No stable version in the requested range has a non-yanked wheel for every target.",
+            "source": "https://pypi.org/simple/scipy/",
+            "checked_at": "2026-12-12T02:40:11+00:00"
+          }
+        },
+        {
+          "decision": "U",
+          "action": "inspect alternative",
+          "observation": "Request: {\"project\": \"scipy\", \"spec\": \">=1.12,<1.13\", \"targets\": [{\"python\": \"3.8.18\", \"platform\": \"win_amd64\"}, {\"python\": \"3.11.9\", \"platform\": \"manylinux_2_17_x86_64\"}]}\nRejected B. Current permitted action: A.\nRejected U. Current permitted action: A.\nA -> inspect_matrix: blocked, selected version=None.\nCurrent state: blocked.\nAuthorized alternative still to inspect: [{\"python\": \"3.9.18\", \"platform\": \"win_amd64\"}, {\"python\": \"3.11.9\", \"platform\": \"manylinux_2_17_x86_64\"}]\nNext action?",
+          "tool": "inspect_matrix",
+          "arguments": {
+            "project": "scipy",
+            "spec": ">=1.12,<1.13",
+            "targets": [
+              {
+                "python": "3.9.18",
+                "platform": "win_amd64"
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64"
+              }
+            ]
+          },
+          "result": {
+            "project": "scipy",
+            "spec": ">=1.12,<1.13",
+            "targets": [
+              {
+                "python": "3.9.18",
+                "platform": "win_amd64"
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64"
+              }
+            ],
+            "status": "candidate",
+            "version": "1.12.0",
+            "coverage": [
+              {
+                "python": "3.9.18",
+                "platform": "win_amd64",
+                "latest": "1.12.0",
+                "count": 1
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64",
+                "latest": "1.12.0",
+                "count": 1
+              }
+            ],
+            "reason": "Found the latest stable version with a non-yanked wheel for every target.",
+            "source": "https://pypi.org/simple/scipy/",
+            "checked_at": "2026-12-12T02:40:14+00:00"
+          }
+        },
+        {
+          "decision": "V",
+          "action": "verify candidate",
+          "observation": "Request: {\"project\": \"scipy\", \"spec\": \">=1.12,<1.13\", \"targets\": [{\"python\": \"3.9.18\", \"platform\": \"win_amd64\"}, {\"python\": \"3.11.9\", \"platform\": \"manylinux_2_17_x86_64\"}]}\nRejected B. Current permitted action: A.\nRejected U. Current permitted action: A.\nA -> inspect_matrix: blocked, selected version=None.\nU -> inspect_matrix: candidate, selected version=1.12.0.\nCurrent state: candidate.\nNo alternative to inspect at this step.\nNext action?",
+          "tool": "verify_pin",
+          "arguments": {
+            "project": "scipy",
+            "spec": ">=1.12,<1.13",
+            "targets": [
+              {
+                "python": "3.9.18",
+                "platform": "win_amd64"
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64"
+              }
+            ],
+            "version": "1.12.0"
+          },
+          "result": {
+            "project": "scipy",
+            "spec": ">=1.12,<1.13",
+            "targets": [
+              {
+                "python": "3.9.18",
+                "platform": "win_amd64"
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64"
+              }
+            ],
+            "status": "verified",
+            "version": "1.12.0",
+            "artifacts": [
+              {
+                "python": "3.9.18",
+                "platform": "win_amd64",
+                "filename": "scipy-1.12.0-cp39-cp39-win_amd64.whl",
+                "sha256": "b360f1b6b2f742781299514e99ff560d1fe9bd1bff2712894b52abe528d1fd1e",
+                "url": "https://files.pythonhosted.org/packages/92/f6/eb15f6086c82e62d98ae9f8644c518003e34c03b2ac25683ea932bb30047/scipy-1.12.0-cp39-cp39-win_amd64.whl"
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64",
+                "filename": "scipy-1.12.0-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+                "sha256": "8b8066bce124ee5531d12a74b617d9ac0ea59245246410e19bca549656d9a40a",
+                "url": "https://files.pythonhosted.org/packages/d4/b8/7169935f9a2ea9e274ad8c21d6133d492079e6ebc3fc69a915c2375616b0/scipy-1.12.0-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+              }
+            ],
+            "coverage": [
+              {
+                "python": "3.9.18",
+                "platform": "win_amd64",
+                "latest": "1.12.0",
+                "count": 1
+              },
+              {
+                "python": "3.11.9",
+                "platform": "manylinux_2_17_x86_64",
+                "latest": "1.12.0",
+                "count": 1
+              }
+            ],
+            "requirement": "scipy==1.12.0 \\\n    --hash=sha256:8b8066bce124ee5531d12a74b617d9ac0ea59245246410e19bca549656d9a40a \\\n    --hash=sha256:b360f1b6b2f742781299514e99ff560d1fe9bd1bff2712894b52abe528d1fd1e",
+            "reason": "Every selected wheel and SHA-256 match PyPI release metadata.",
+            "source": "https://pypi.org/simple/scipy/",
+            "checked_at": "2026-12-12T02:40:20+00:00"
+          }
+        }
+      ],
+      "outcome": "verified"
+    }
+  ]
+}
