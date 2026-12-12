@@ -16,6 +16,8 @@ python -m uvicorn app:app
 
 Open [the checker](http://127.0.0.1:8000/) to try a package or [Agent replay](http://127.0.0.1:8000/agent) to inspect the recorded model decisions. The checker queries PyPI directly through the Python service. The replay reads local evidence and needs no model or API key.
 
+On the hosted demo, the three example buttons show dated responses saved from PyPI. Select **Check wheels** to run a new query. The static site loads [Pyodide](https://pyodide.org/) and the same `resolver.py` in your browser. The [browser adapter](browser_runtime.js) supplies PyPI responses to the Python resolver and checks the integrity of its packaging wheel. The first live lookup requires a runtime download. Package names go to PyPI. The local FastAPI command above skips that runtime download.
+
 The browser compares two targets. The MCP server and POST /api/resolve accept one to four. They support conventional CPython 3.8 through 3.14 on Windows x86-64 and manylinux x86-64 with glibc 2.17. Each target needs a full Python version. The resolver excludes prereleases, yanked files, incompatible wheel tags and versions outside the declared Python requirement. Network or integrity failures produce errors distinct from an empty intersection.
 
 ## Connect an MCP client
